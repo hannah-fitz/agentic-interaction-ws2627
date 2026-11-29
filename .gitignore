@@ -10,7 +10,10 @@ venv/
 # Logs
 logs/
 *.jsonl
+var/
 
 # Editor
 .vscode/
 .idea/
+
+.github/

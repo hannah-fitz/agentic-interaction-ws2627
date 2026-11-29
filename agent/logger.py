@@ -2,7 +2,10 @@ from pathlib import Path
 import uuid
 from datetime import datetime, timezone
 from typing import Any
+
 import json
+
+from .context import RunContext
 
 LOG_DIR = Path(__file__).resolve().parent.parent / "logs"
 
@@ -20,12 +23,10 @@ def create_run_log() -> tuple[str, Path]:
 # --------------------------------------------------
 
 def write_log(
-    log_file: Path,
+    context: RunContext,
     *,
-    run_id: str,
     event: str,
     ok: bool,
-    model: str | None,
     duration_ms: float,
     tool: str | None = None,
     args: dict[str, Any] | None = None,
@@ -33,15 +34,16 @@ def write_log(
 ) -> None:
     record = {
         "ts": datetime.now(timezone.utc).isoformat(),
-        "run_id": run_id,
+        "run_id": context.run_id,
+        "condition": context.condition,
         "event": event,
         "tool": tool,
         "args": args,
         "ok": ok,
-        "model": model,
+        "model": context.model,
         "duration_ms": duration_ms,
         **details,
     }
 
-    with log_file.open("a", encoding="utf-8") as f:
+    with context.log_file.open("a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")

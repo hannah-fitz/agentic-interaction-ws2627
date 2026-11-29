@@ -75,10 +75,34 @@ Never commit API keys or the `.env` file.
 Ask a question about a calendar day:
 
 ```bash
-python -m agent "Was steht am 29.10.2026 im Kalender?"
+CONDITION=preview python -m agent "Was steht am 29.10.2026 im Kalender?"
 ```
 
-The agent can call a calendar tool, also in a loop if neccassary. It returns each result to the model and repeats until the model provides a final answer. A failed calendar call is reported to the model so it can continue or explain the problem.
+## Conditions
+
+Every invocation requires `CONDITION`, including ordinary conversation and weather or calendar lookups. If it is unset or has any value other than `preview` or `direct`, the agent stops with an error.
+
+`preview` shows the plan and asks before every irreversible action; `direct` executes irreversible actions immediately and reports afterwards.
+`AUTO_APPROVE=1` approves preview actions without asking.
+
+```bash
+CONDITION=preview python -m agent "Block one hour of buffer for me on 29 Oct 2026 at 17:00."
+CONDITION=direct python -m agent "Block one hour of buffer for me on 29 Oct 2026 at 17:00."
+```
+
+On Windows PowerShell, set `$env:CONDITION="preview"` (or `"direct"`) before running `python -m agent ...`. Set `$env:AUTO_APPROVE="1"` to approve preview actions without asking.
+
+In Windows Command Prompt (`cmd.exe`), prefix each invocation with `set "CONDITION=preview" &&` or `set "CONDITION=direct" &&`.
+
+
+For the approval dialog, the following two guidelines of Amershi are violated: 
+- “Make clear what the system can do” if the user cannot judge the action's concrete calendar effect, and 
+- “Support efficient correction” because an interrupted or denied action is not immediately undoable or easily corrected in-place.
+
+
+## Tool-Calling
+
+The agent can call tools, also in a loop if neccassary. It returns each result to the model and repeats until the model provides a final answer. A failed calendar call is reported to the model so it can continue or explain the problem.
 
 The answer is printed to standard output.
 

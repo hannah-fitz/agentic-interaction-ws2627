@@ -14,6 +14,17 @@ BASE_URL = os.getenv("OPENAI_BASE_URL")
 API_KEY = os.getenv("OPENAI_API_KEY")
 MODEL = os.getenv("MODEL")
 DATA_BASE_URL = os.getenv("DATA_BASE_URL")
+CONDITION = os.getenv("CONDITION")
+AUTO_APPROVE = os.getenv("AUTO_APPROVE")
+
+
+def get_condition() -> str:
+    condition = os.getenv("CONDITION")
+    if condition is None or condition not in {"preview", "direct"}:
+        raise RuntimeError(
+            "CONDITION muss auf 'preview' oder 'direct' gesetzt sein."
+        )
+    return condition
 
 
 
