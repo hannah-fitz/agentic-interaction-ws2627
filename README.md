@@ -78,6 +78,29 @@ Ask a question about a calendar day:
 CONDITION=preview python -m agent "Was steht am 29.10.2026 im Kalender?"
 ```
 
+When run in an interactive terminal, the agent keeps the conversation open after each answer so you can reply to clarification questions or ask a follow-up. Enter `exit`, `quit`, or `beenden` to close it. When standard input is not an interactive terminal, the command handles only the initial question and then exits.
+
+Run one scheduled check without providing a task:
+
+```bash
+CONDITION=preview python -m agent --trigger
+```
+
+The trigger reads `context.json` on every run. It exits without calling the model during quiet hours or when there are no signals. Otherwise, it checks today's calendar and may consult weather or transit data when relevant. It reports a concrete, data-supported action or explains why there is nothing feasible. A scheduled check by itself does not authorize creating an appointment. Trigger runs execute once and exit; `CONDITION` still controls preview approval versus direct execution. Answers and reasons go to standard output; plans, approval questions, and reports go to standard error. Logs include `origin="triggered"` and the serialized context signal(s); requested runs use `origin="requested"`.
+
+To test the `NOW` override, use a time inside and outside the quiet hours configured in `context.json`. The following example assumes that `23:10` is inside and `12:00` is outside those hours; adjust the values if the local context uses a different interval:
+
+```powershell
+$env:CONDITION = "direct"
+$env:NOW = "2026-10-29T23:10"
+python -m agent --trigger
+$env:NOW = "2026-10-29T12:00"
+python -m agent --trigger
+Remove-Item Env:NOW
+```
+
+To test the no-signal case offline, follow the mock-data repository README's **“Ohne Netz”** instructions to use a local data copy. Set `signals` to an empty list in that copy's `context.json` and run `python -m agent --trigger`; it should report that no signal is present without calling the model or any action tool.
+
 ## Conditions
 
 Every invocation requires `CONDITION`, including ordinary conversation and weather or calendar lookups. If it is unset or has any value other than `preview` or `direct`, the agent stops with an error.

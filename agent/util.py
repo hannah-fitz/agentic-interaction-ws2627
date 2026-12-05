@@ -1,5 +1,10 @@
 from datetime import date as Date
 from difflib import get_close_matches
+import json
+
+import requests
+
+from agent.config import DATA_BASE_URL
 
 
 CITY_ALIASES = {
@@ -7,6 +12,38 @@ CITY_ALIASES = {
     "munich": "muenchen",
     "ulm": "ulm",
 }
+
+
+# -----------------------------------------------------
+# Abrufen der Kontext-Informationen aus der API
+# -----------------------------------------------------
+def getContext() -> str:
+    url = f"{DATA_BASE_URL.rstrip('/')}/context.json"
+    response = requests.get(url, timeout=15)
+
+    # Fehlerbehandlung
+    if response.status_code == 404:
+        return json.dumps(
+            {
+                "available": False,
+            },
+            ensure_ascii=False,
+        )
+
+    response.raise_for_status()
+
+    # Rückgabe der Context-Daten im JSON-Format
+    return json.dumps(
+        {
+            "available": True,
+            "now": response.json().get("now"),
+            "quiet_hours": response.json().get("quiet_hours"),
+            "home": response.json().get("home"),
+            "signals": response.json().get("signals")
+        },
+        ensure_ascii=False,
+    )
+
 
 
 

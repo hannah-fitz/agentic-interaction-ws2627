@@ -27,11 +27,7 @@ def process_tool_call(tool_call: Any, context: RunContext, approval_gate: Approv
     return _execute_tool_call(tool_call, context, registration)
 
 
-def _execute_tool_call(
-    tool_call: Any,
-    context: RunContext,
-    registration: ToolRegistration | None,
-) -> str:
+def _execute_tool_call(tool_call: Any, context: RunContext, registration: ToolRegistration | None) -> str:
     tool_name = tool_call.function.name
     step_started = perf_counter()
 

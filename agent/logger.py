@@ -36,6 +36,8 @@ def write_log(
         "ts": datetime.now(timezone.utc).isoformat(),
         "run_id": context.run_id,
         "condition": context.condition,
+        "origin": context.origin,
+        "signal": context.signal,
         "event": event,
         "tool": tool,
         "args": args,

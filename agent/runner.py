@@ -21,11 +21,7 @@ MAX_TOOL_CALLS = 8
 # Antwort vom Model fordern (mit oder ohne Tool)
 # -----------------------------------------------------
 
-def request_model_response(
-    client: OpenAI,
-    messages: list[dict[str, Any]],
-    context: RunContext,
-) -> tuple[Any, list[Any]]:
+def request_model_response(client: OpenAI, messages: list[dict[str, Any]], context: RunContext) -> tuple[Any, list[Any]]:
     response = client.chat.completions.create(
         model=context.model,
         messages=messages,
@@ -41,7 +37,14 @@ def request_model_response(
 # Koordination: Model -> Tool -> Model
 # -----------------------------------------------------
 
-def run_agent(question: str) -> str:
+def run_agent(
+    question: str,
+    messages: list[dict[str, Any]] | None = None,
+    *,
+    origin: str = "requested",
+    signal: str | None = None,
+) -> str:
+    conversation = messages if messages is not None else []
     run_id, log_file = create_run_log()
     raw_condition = os.getenv("CONDITION")
     context = RunContext(
@@ -49,6 +52,8 @@ def run_agent(question: str) -> str:
         log_file=log_file,
         condition=raw_condition,
         model=MODEL,
+        origin=origin,
+        signal=signal,
     )
     write_log(
         context,
@@ -73,10 +78,9 @@ def run_agent(question: str) -> str:
         validate_configuration()
         client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
 
-        messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": question},
-        ]
+        if not conversation:
+            conversation.append({"role": "system", "content": SYSTEM_PROMPT})
+        conversation.append({"role": "user", "content": question})
 
         # Loop: Solange das Modell Tool-Aufrufe zurückgibt, diese ausführen und die Ergebnisse wieder an das Modell übergeben.
         while True:
@@ -84,7 +88,7 @@ def run_agent(question: str) -> str:
             step_started = perf_counter()
             assistant_message, tool_calls = request_model_response(
                 client,
-                messages,
+                conversation,
                 context,
             )
 
@@ -99,9 +103,10 @@ def run_agent(question: str) -> str:
                     ok=True,
                     duration_ms=round((perf_counter() - step_started) * 1000, 2),
                 )
+                conversation.append({"role": "assistant", "content": answer})
                 return answer
 
-            messages.append(
+            conversation.append(
                 {
                     "role": "assistant",
                     "content": assistant_message.content,
@@ -145,7 +150,7 @@ def run_agent(question: str) -> str:
                     )
                     sys.stderr.flush()
 
-                messages.append(
+                conversation.append(
                     {
                         "role": "tool",
                         "tool_call_id": tool_call.id,

@@ -8,3 +8,5 @@ class RunContext:
     log_file: Path
     condition: str | None
     model: str
+    origin: str = "requested"
+    signal: str | None = None
