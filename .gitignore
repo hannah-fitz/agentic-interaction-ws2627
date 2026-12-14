@@ -18,3 +18,5 @@ var/
 
 .github/
 tests/
+
+agentic-interaction-data/

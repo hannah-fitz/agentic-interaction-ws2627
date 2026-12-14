@@ -1,8 +1,29 @@
+import json
 import sys
 from typing import Any
 
 from .runner import run_agent
 from .trigger import run_triggered_agent
+
+
+def _action_was_denied(messages: list[dict[str, Any]]) -> bool:
+    for message in messages:
+        if message.get("role") != "tool":
+            continue
+        content = message.get("content")
+        if not isinstance(content, str):
+            continue
+        try:
+            result = json.loads(content)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(result, dict) and result.get("status") == "denied":
+            return True
+    return False
+
+
+def _asks_for_clarification(answer: str) -> bool:
+    return answer.rstrip().endswith(("?", "？"))
 
 
 # -----------------------------------------------------
@@ -38,15 +59,24 @@ def main() -> int:
 
     try:
         while True:
+            turn_start = len(messages)
             answer = run_agent(question, messages)
-            print(answer)
+            turn_messages = messages[turn_start:]
+            needs_clarification = (
+                sys.stdin.isatty()
+                and not _action_was_denied(turn_messages)
+                and _asks_for_clarification(answer)
+            )
+            print(answer, file=sys.stderr if needs_clarification else sys.stdout)
 
-            if not sys.stdin.isatty():
+            if not needs_clarification:
                 return 0
 
             while True:
                 try:
-                    question = input("Du (oder 'exit' zum Beenden): ").strip()
+                    sys.stderr.write("Antwort auf die Rückfrage (oder 'exit'): ")
+                    sys.stderr.flush()
+                    question = input().strip()
                 except EOFError:
                     return 0
 

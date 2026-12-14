@@ -78,7 +78,7 @@ Ask a question about a calendar day:
 CONDITION=preview python -m agent "Was steht am 29.10.2026 im Kalender?"
 ```
 
-When run in an interactive terminal, the agent keeps the conversation open after each answer so you can reply to clarification questions or ask a follow-up. Enter `exit`, `quit`, or `beenden` to close it. When standard input is not an interactive terminal, the command handles only the initial question and then exits.
+The agent exits after completing an answer. In an interactive terminal, it asks for input only when it needs clarification; after you answer, it continues the same conversation and exits when the task is complete. A denied irreversible action also ends the run after the agent reports the denial. When standard input is not an interactive terminal, the command handles only the initial question and then exits.
 
 Run one scheduled check without providing a task:
 
@@ -86,7 +86,7 @@ Run one scheduled check without providing a task:
 CONDITION=preview python -m agent --trigger
 ```
 
-The trigger reads `context.json` on every run. It exits without calling the model during quiet hours or when there are no signals. Otherwise, it checks today's calendar and may consult weather or transit data when relevant. It reports a concrete, data-supported action or explains why there is nothing feasible. A scheduled check by itself does not authorize creating an appointment. Trigger runs execute once and exit; `CONDITION` still controls preview approval versus direct execution. Answers and reasons go to standard output; plans, approval questions, and reports go to standard error. Logs include `origin="triggered"` and the serialized context signal(s); requested runs use `origin="requested"`.
+The trigger reads `context.json` on every run. It exits without calling the model during quiet hours or when there are no signals. Otherwise, it checks today's calendar and may consult weather or transit data when relevant. It reports a concrete, data-supported action or explains why there is nothing feasible. A scheduled check by itself does not authorize creating an appointment. Trigger runs execute once and exit; `CONDITION` still controls preview approval versus direct execution. Answers and reasons go to standard output; plans, approval and clarification questions, their input prompts, and reports go to standard error. Logs include `origin="triggered"` and the serialized context signal(s); requested runs use `origin="requested"`.
 
 To test the `NOW` override, use a time inside and outside the quiet hours configured in `context.json`. The following example assumes that `23:10` is inside and `12:00` is outside those hours; adjust the values if the local context uses a different interval:
 
@@ -126,6 +126,8 @@ For the approval dialog, the following two guidelines of Amershi are violated:
 ## Tool-Calling
 
 The agent can call tools, also in a loop if neccassary. It returns each result to the model and repeats until the model provides a final answer. A failed calendar call is reported to the model so it can continue or explain the problem.
+
+Before creating an appointment, the agent checks existing events for that date in the mock calendar and in `var/calendar.jsonl`. Overlapping appointments are not created; the conflicting event is returned to the agent so it can explain why the requested appointment is not possible. If the calendar data cannot be checked, creation is stopped rather than assuming the time is free.
 
 The answer is printed to standard output.
 

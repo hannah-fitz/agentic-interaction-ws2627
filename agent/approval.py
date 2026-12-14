@@ -38,8 +38,13 @@ class PreviewApprovalGate:
         if self.auto_approve:
             approved = True
         else:
+            action_details = json.dumps(
+                arguments,
+                ensure_ascii=False,
+                sort_keys=True,
+            )
             sys.stderr.write(
-                f"Approval required for irreversible action '{tool_name}'. "
+                f"Approval required for irreversible action: {action_details}\n"
                 "Approve? [yes/no]: "
             )
             sys.stderr.flush()
